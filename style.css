@@ -596,7 +596,10 @@ body.is-dragging { cursor: grabbing !important; user-select: none; }
   letter-spacing: 0.03em;
   pointer-events: none;
   text-align: center;
-  max-width: 60vw;
+  max-width: 70vw;
+  white-space: pre-line;
+  line-height: 1.55;
+  word-break: break-all;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
   animation: toast-fade 2.4s ease forwards;
 }

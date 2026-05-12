@@ -407,23 +407,71 @@
 
   function openEditor() {
     const url = "editor.html";
-    let tried = false;
-    try { window.open(url, "_blank"); tried = true; } catch {}
-    if (!tried) {
-      try {
-        const a = document.createElement("a");
-        a.href = url;
-        a.target = "_blank";
-        a.rel = "noopener";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        tried = true;
-      } catch {}
-    }
-    showToast(tried
-      ? "에디터 호출 — 안 뜨면 폴더의 editor.html 을 Chrome/Edge 로 직접 여세요"
-      : "자동 실행 실패 — wallpaper 폴더의 editor.html 을 Chrome/Edge 로 여세요");
+    const fullUrl = location.href.replace(/[^/]+$/, "") + "editor.html";
+
+    // 1) Try anchor click (most reliable in user-gesture context).
+    try {
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch {}
+
+    // 2) Also try window.open (different CEF builds favor different paths).
+    try { window.open(url, "_blank"); } catch {}
+
+    // 3) Copy absolute path to clipboard as a guaranteed fallback.
+    copyToClipboard(fullUrl).then((ok) => {
+      if (ok) {
+        showToast(
+          "에디터 호출 시도 — 안 뜨면 Chrome/Edge 주소창에 Ctrl+V 후 Enter\n" +
+          fullUrl,
+          5000
+        );
+      } else {
+        showToast(
+          "wallpaper 폴더의 editor.html 을 Chrome/Edge 로 직접 여세요\n" +
+          fullUrl,
+          6000
+        );
+      }
+    });
+  }
+
+  function copyToClipboard(text) {
+    return new Promise((resolve) => {
+      // Modern API first
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => resolve(true),
+          () => fallback()
+        );
+      } else {
+        fallback();
+      }
+      function fallback() {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.top = "0";
+          ta.style.left = "0";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          resolve(!!ok);
+        } catch {
+          resolve(false);
+        }
+      }
+    });
   }
 
   // ---- archive (soft-delete) ------------------------------------------
@@ -841,12 +889,15 @@
     els.root.classList.toggle("is-empty", isEmpty);
   }
 
-  function showToast(msg) {
+  function showToast(msg, durationMs) {
     const t = document.createElement("div");
     t.className = "toast";
     t.textContent = msg;
+    const dur = Math.max(1000, durationMs || 2400);
+    // Match CSS animation duration via inline style override.
+    t.style.animationDuration = dur + "ms";
     document.body.appendChild(t);
-    setTimeout(() => t.remove(), 2400);
+    setTimeout(() => t.remove(), dur);
   }
 
   // ---- date ------------------------------------------------------------
