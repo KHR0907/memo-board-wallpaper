@@ -453,6 +453,133 @@ body.is-dragging { cursor: grabbing !important; user-select: none; }
   filter: brightness(1.12);
 }
 
+/* ---------- archive button (bottom-left) ---------- */
+#archive-btn {
+  position: fixed;
+  bottom: 60px;
+  left: 1vw;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--accent-color);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0.4em 0.85em;
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+#archive-btn:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.85);
+  border-color: var(--accent-color);
+}
+#archive-btn .archive-count {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* ---------- archive modal ---------- */
+.modal-content.modal-wide {
+  min-width: 480px;
+  max-width: 720px;
+  width: 600px;
+}
+
+.archive-list {
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 0.3em 0;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.archive-list::-webkit-scrollbar { width: 8px; }
+.archive-list::-webkit-scrollbar-track { background: transparent; }
+.archive-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+.archive-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7em 0.9em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  gap: 1em;
+}
+.archive-item:last-child { border-bottom: none; }
+
+.archive-info {
+  flex: 1;
+  min-width: 0;
+}
+.archive-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--accent-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+}
+.archive-meta {
+  font-size: 11px;
+  opacity: 0.5;
+  margin-top: 0.25em;
+  letter-spacing: 0.05em;
+}
+
+.archive-actions {
+  display: flex;
+  gap: 0.4em;
+  flex-shrink: 0;
+}
+.archive-actions button {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--text-color);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 0.4em 0.85em;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.archive-restore {
+  color: var(--accent-color) !important;
+  border-color: rgba(255, 212, 94, 0.4) !important;
+}
+.archive-restore:hover {
+  background: rgba(255, 212, 94, 0.1) !important;
+  border-color: var(--accent-color) !important;
+}
+.archive-delete:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.archive-delete.danger {
+  color: #ff6b6b !important;
+  border-color: #ff6b6b !important;
+  background: rgba(255, 107, 107, 0.08) !important;
+}
+
+.archive-empty {
+  text-align: center;
+  padding: 2.5em 1em;
+  opacity: 0.4;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+
 /* ---------- toast (revert notice) ---------- */
 .toast {
   position: fixed;

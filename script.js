@@ -50,8 +50,27 @@
   function savePositions(map) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(map)); } catch {}
   }
-  function sectionKey(sec, idx) {
-    return sec.title ? `t:${sec.title}` : `i:${idx}`;
+
+  // Stable section ID — used as position storage key.
+  // For data.md sections: derived from title (stable across reloads).
+  // For UI-created sections: random (unique even with duplicate titles).
+  function genNewId() {
+    return "n:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+  function ensureSectionIds(sections) {
+    const seen = new Set();
+    sections.forEach((sec, i) => {
+      if (sec.visible === undefined) sec.visible = true;
+      if (sec.id) { seen.add(sec.id); return; }
+      let id = sec.title ? `t:${sec.title}` : `i:${i}`;
+      let n = 1;
+      while (seen.has(id)) {
+        id = sec.title ? `t:${sec.title}#${n}` : `i:${i}#${n}`;
+        n++;
+      }
+      sec.id = id;
+      seen.add(id);
+    });
   }
 
   function loadOverlay() {
@@ -125,7 +144,9 @@
     out.header = String(data.header || data.title || "").trim();
     if (Array.isArray(data.sections)) {
       out.sections = data.sections.map((s) => ({
+        id: s && s.id ? String(s.id) : undefined,
         title: String((s && s.title) || "").trim(),
+        visible: s && s.visible === false ? false : true,
         blocks: (Array.isArray(s && s.items) ? s.items : [])
           .map((t) => ({ type: "bullet", text: String(t) })),
       }));
@@ -171,6 +192,7 @@
     state.headerTitle = p.header || "";
     els.headerTitle.textContent = state.headerTitle;
     state.sections = p.sections || [];
+    ensureSectionIds(state.sections);
     renderSections();
     state.rotating = p.rotating || [];
     state.currentRotateIdx = -1;
@@ -186,7 +208,11 @@
     state.sectionEls = [];
     state.sectionKeys = [];
 
+    let displayNum = 0;
     state.sections.forEach((sec, idx) => {
+      if (sec.visible === false) return; // archived — not rendered on display
+      displayNum++;
+
       const wrap = document.createElement("div");
       wrap.className = "section";
 
@@ -206,7 +232,7 @@
 
       const numSpan = document.createElement("span");
       numSpan.className = "num";
-      numSpan.textContent = String(idx + 1).padStart(2, "0");
+      numSpan.textContent = String(displayNum).padStart(2, "0");
       h.appendChild(numSpan);
 
       const titleSpan = document.createElement("span");
@@ -218,32 +244,22 @@
       delSec.type = "button";
       delSec.className = "section-delete";
       delSec.textContent = "×";
-      delSec.title = "섹션 삭제";
+      delSec.title = "아카이브로 숨김 (영구 삭제 아님)";
       delSec.addEventListener("pointerdown", (e) => e.stopPropagation());
       delSec.addEventListener("click", (e) => {
         e.stopPropagation();
-        state.sections.splice(idx, 1);
+        state.sections[idx].visible = false;
         saveOverlay();
         renderSections();
+        showToast("아카이브로 이동");
       });
       h.appendChild(delSec);
 
       wrap.appendChild(h);
 
       attachEdit(titleSpan, (newText) => {
-        const oldTitle = state.sections[idx].title;
-        const finalTitle = newText || "(제목 없음)";
-        state.sections[idx].title = finalTitle;
-        const oldKey = oldTitle ? `t:${oldTitle}` : `i:${idx}`;
-        const newKey = `t:${finalTitle}`;
-        if (oldKey !== newKey) {
-          const all = loadPositions();
-          if (all[oldKey]) {
-            all[newKey] = all[oldKey];
-            delete all[oldKey];
-            savePositions(all);
-          }
-        }
+        state.sections[idx].title = newText || "(제목 없음)";
+        // id stays — position preserved across renames
         saveOverlay();
         renderSections();
       });
@@ -310,34 +326,40 @@
 
       els.grid.appendChild(wrap);
       state.sectionEls.push(wrap);
-      state.sectionKeys.push(sectionKey(sec, idx));
-      makeDraggable(wrap, sectionKey(sec, idx));
+      state.sectionKeys.push(sec.id);
+      sec._el = wrap; // transient — for addSectionNear position lookup
+      makeDraggable(wrap, sec.id);
     });
 
     layoutSections();
+    updateArchiveBtn();
   }
 
   function addSectionNear(idx) {
     const W = window.innerWidth, H = window.innerHeight;
-    const currentEl = state.sectionEls[idx];
-    const curLeft = parseFloat(currentEl.style.left) || 0;
-    const curTop = parseFloat(currentEl.style.top) || 0;
-    const newLeft = Math.max(0, Math.min(W - 120, curLeft + 32));
-    const newTop = Math.max(0, Math.min(H - 100, curTop + 28));
+    const currentSec = state.sections[idx];
+    const positions = loadPositions();
+    let baseLeft = 100, baseTop = 100;
+    if (positions[currentSec.id]) {
+      baseLeft = positions[currentSec.id].lr * W;
+      baseTop = positions[currentSec.id].tr * H;
+    } else if (currentSec._el) {
+      baseLeft = parseFloat(currentSec._el.style.left) || 0;
+      baseTop = parseFloat(currentSec._el.style.top) || 0;
+    }
+    const newLeft = Math.max(0, Math.min(W - 200, baseLeft + 32));
+    const newTop = Math.max(0, Math.min(H - 100, baseTop + 28));
 
-    // unique title so position storage key doesn't collide
-    let n = 1, title;
-    do {
-      title = n === 1 ? "새 섹션" : `새 섹션 ${n}`;
-      n++;
-    } while (state.sections.some((s) => s.title === title));
-
-    const newSec = { title, blocks: [{ type: "bullet", text: "새 항목" }] };
+    const newSec = {
+      id: genNewId(),
+      title: "새 섹션",
+      visible: true,
+      blocks: [{ type: "bullet", text: "새 항목" }],
+    };
     state.sections.splice(idx + 1, 0, newSec);
 
-    const newKey = `t:${title}`;
     const all = loadPositions();
-    all[newKey] = { lr: newLeft / W, tr: newTop / H };
+    all[newSec.id] = { lr: newLeft / W, tr: newTop / H };
     savePositions(all);
 
     saveOverlay();
@@ -457,6 +479,153 @@
     cancelBtn.addEventListener("click", cancel);
     input.addEventListener("keydown", onKey);
     modal.addEventListener("mousedown", onBackdrop);
+  }
+
+  // ---- archive (soft-delete) ------------------------------------------
+
+  function ensureArchiveBtn() {
+    let btn = document.getElementById("archive-btn");
+    if (btn) return btn;
+    btn = document.createElement("button");
+    btn.id = "archive-btn";
+    btn.type = "button";
+    btn.title = "아카이브 (숨긴 섹션 복원/영구삭제)";
+    btn.innerHTML = '<span class="archive-icon">📦</span><span class="archive-count">0</span>';
+    btn.addEventListener("click", showArchiveModal);
+    document.body.appendChild(btn);
+    return btn;
+  }
+
+  function updateArchiveBtn() {
+    const btn = ensureArchiveBtn();
+    const count = state.sections.filter((s) => s.visible === false).length;
+    btn.querySelector(".archive-count").textContent = count;
+    btn.style.display = count > 0 ? "" : "none";
+  }
+
+  function ensureArchiveModal() {
+    let modal = document.getElementById("archive-modal");
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = "archive-modal";
+    modal.className = "modal hidden";
+    modal.innerHTML =
+      '<div class="modal-content modal-wide">' +
+        '<div class="modal-label">아카이브</div>' +
+        '<div class="modal-hint">숨긴 섹션을 복원하거나 영구 삭제합니다</div>' +
+        '<div class="archive-list"></div>' +
+        '<div class="modal-actions">' +
+          '<button type="button" class="modal-cancel modal-close">닫기</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    modal.addEventListener("mousedown", (e) => {
+      if (e.target === modal) modal.classList.add("hidden");
+    });
+    modal.querySelector(".modal-close").addEventListener("click", () => {
+      modal.classList.add("hidden");
+    });
+    return modal;
+  }
+
+  function showArchiveModal() {
+    const modal = ensureArchiveModal();
+    renderArchiveList();
+    modal.classList.remove("hidden");
+  }
+
+  function renderArchiveList() {
+    const modal = ensureArchiveModal();
+    const list = modal.querySelector(".archive-list");
+    list.innerHTML = "";
+
+    const archived = [];
+    state.sections.forEach((sec, idx) => {
+      if (sec.visible === false) archived.push({ sec, idx });
+    });
+
+    if (archived.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "archive-empty";
+      empty.textContent = "아카이브가 비어 있습니다";
+      list.appendChild(empty);
+      return;
+    }
+
+    archived.forEach(({ sec }) => {
+      const item = document.createElement("div");
+      item.className = "archive-item";
+
+      const info = document.createElement("div");
+      info.className = "archive-info";
+      const title = document.createElement("div");
+      title.className = "archive-title";
+      title.textContent = sec.title || "(제목 없음)";
+      const meta = document.createElement("div");
+      meta.className = "archive-meta";
+      const itemCount = (sec.blocks || []).length;
+      meta.textContent = `${itemCount}개 항목`;
+      info.appendChild(title);
+      info.appendChild(meta);
+
+      const actions = document.createElement("div");
+      actions.className = "archive-actions";
+
+      const restoreBtn = document.createElement("button");
+      restoreBtn.type = "button";
+      restoreBtn.className = "archive-restore";
+      restoreBtn.textContent = "복원";
+      restoreBtn.addEventListener("click", () => {
+        const realIdx = state.sections.indexOf(sec);
+        if (realIdx === -1) return;
+        state.sections[realIdx].visible = true;
+        saveOverlay();
+        renderSections();
+        renderArchiveList();
+        showToast(`"${sec.title}" 복원됨`);
+      });
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "archive-delete";
+      deleteBtn.textContent = "영구 삭제";
+      let pendingDelete = false;
+      let pendingTimer = null;
+      deleteBtn.addEventListener("click", () => {
+        if (!pendingDelete) {
+          pendingDelete = true;
+          deleteBtn.textContent = "확실? 다시 클릭";
+          deleteBtn.classList.add("danger");
+          pendingTimer = setTimeout(() => {
+            pendingDelete = false;
+            deleteBtn.textContent = "영구 삭제";
+            deleteBtn.classList.remove("danger");
+          }, 3000);
+          return;
+        }
+        clearTimeout(pendingTimer);
+        const realIdx = state.sections.indexOf(sec);
+        if (realIdx === -1) return;
+        // remove position storage too
+        const all = loadPositions();
+        if (all[sec.id]) {
+          delete all[sec.id];
+          savePositions(all);
+        }
+        state.sections.splice(realIdx, 1);
+        saveOverlay();
+        renderSections();
+        renderArchiveList();
+        showToast(`"${sec.title}" 영구 삭제됨`);
+      });
+
+      actions.appendChild(restoreBtn);
+      actions.appendChild(deleteBtn);
+
+      item.appendChild(info);
+      item.appendChild(actions);
+      list.appendChild(item);
+    });
   }
 
   // ---- layout ----------------------------------------------------------
@@ -858,6 +1027,8 @@
     makeFooterDraggable();
     layoutFooter();
     applyFooterVisibility();
+    ensureArchiveBtn();
+    updateArchiveBtn();
     loadContent();
     setInterval(loadContent, POLL_INTERVAL_MS);
   }

@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>Text Board Editor</title>
+<style>
+  :root {
+    --bg: #16161a;
+    --panel: #1d1d22;
+    --panel-2: #25252c;
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #ececec;
+    --muted: rgba(255, 255, 255, 0.55);
+    --accent: #ffd45e;
+    --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", "Noto Sans KR", "Inter", "Segoe UI",
+      system-ui, sans-serif;
+    line-height: 1.5;
+    overflow-y: auto;
+  }
+
+  header.app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.8em 1.4em;
+    background: rgba(22, 22, 26, 0.94);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+  }
+  .app-bar h1 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-right: auto;
+  }
+  .app-bar .file-name {
+    font-size: 12px;
+    opacity: 0.7;
+    font-family: "JetBrains Mono", "Consolas", monospace;
+  }
+  .app-bar .save-status {
+    font-size: 11px;
+    opacity: 0.6;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    min-width: 70px;
+  }
+  .app-bar .save-status.ok { color: var(--accent); opacity: 0.95; }
+  .app-bar .save-status.err { color: var(--danger); opacity: 1; }
+
+  button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 0.45em 0.95em;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #16161a;
+    font-weight: 700;
+  }
+  button.primary:hover { filter: brightness(1.1); background: var(--accent); }
+  button.danger { color: var(--danger); border-color: rgba(255,107,107,0.4); }
+  button.danger:hover { background: rgba(255,107,107,0.1); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  main { max-width: 920px; margin: 0 auto; padding: 1.5em 1.4em 6em; }
+
+  .help {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 0.9em 1.2em;
+    margin-bottom: 1.6em;
+    font-size: 13px;
+    opacity: 0.85;
+    line-height: 1.7;
+  }
+  .help b { color: var(--accent); }
+  .help code {
+    font-family: "JetBrains Mono", "Consolas", monospace;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 0.1em 0.4em;
+    border-radius: 3px;
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.2em 1.4em;
+    margin-bottom: 1.2em;
+  }
+  .panel .panel-label {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    opacity: 0.85;
+    margin-bottom: 0.7em;
+  }
+
+  input[type="text"], textarea {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 0.55em 0.75em;
+    border-radius: 3px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: var(--accent);
+    background: rgba(255, 212, 94, 0.04);
+  }
+  textarea { resize: vertical; min-height: 100px; font-family: "JetBrains Mono", "Consolas", monospace; font-size: 13px; }
+
+  .sections-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.6em;
+  }
+  .sections-header h2 {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .section-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.9em 1.1em 1em;
+    margin-bottom: 0.9em;
+    transition: opacity 0.15s, border-color 0.15s;
+  }
+  .section-card.archived {
+    opacity: 0.5;
+    border-style: dashed;
+  }
+  .section-card:hover { border-color: rgba(255, 255, 255, 0.22); }
+
+  .section-card .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: 0.7em;
+  }
+  .section-card .card-num {
+    font-size: 11px;
+    opacity: 0.55;
+    font-weight: 600;
+    font-family: "JetBrains Mono", "Consolas", monospace;
+    min-width: 1.8em;
+  }
+  .section-card .sec-title {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 0.35em 0.55em;
+    border-radius: 3px;
+  }
+  .section-card .sec-title:focus,
+  .section-card .sec-title:hover {
+    background: var(--panel-2);
+    border-color: var(--border);
+  }
+  .visible-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    opacity: 0.7;
+    cursor: pointer;
+    user-select: none;
+  }
+  .visible-toggle input { cursor: pointer; accent-color: var(--accent); }
+
+  .items {
+    list-style: none;
+    padding-left: 0;
+  }
+  .items li {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.15em 0;
+  }
+  .items li::before {
+    content: "›";
+    color: var(--accent);
+    opacity: 0.55;
+    font-weight: 700;
+    flex-shrink: 0;
+    width: 0.8em;
+  }
+  .items .item-text {
+    flex: 1;
+    background: transparent;
+    border: 1px solid transparent;
+    font-size: 13px;
+    padding: 0.3em 0.5em;
+  }
+  .items .item-text:focus,
+  .items .item-text:hover {
+    background: var(--panel-2);
+    border-color: var(--border);
+  }
+  .item-delete {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    padding: 0 0.5em;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .items li:hover .item-delete { opacity: 0.6; }
+  .item-delete:hover { color: var(--danger); opacity: 1; }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 0.5em;
+  }
+  .add-item {
+    background: transparent;
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+    color: var(--accent);
+    font-size: 11px;
+    padding: 0.35em 0.7em;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+  .add-item:hover { background: rgba(255, 212, 94, 0.06); border-color: var(--accent); }
+
+  .sec-delete {
+    color: var(--danger);
+    border-color: rgba(255, 107, 107, 0.3);
+    font-size: 11px;
+  }
+  .sec-delete.danger {
+    background: rgba(255, 107, 107, 0.12);
+    border-color: var(--danger);
+  }
+
+  .add-section-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.2em;
+  }
+  .add-section-row button {
+    padding: 0.7em 1.6em;
+    font-size: 13px;
+    border-style: dashed;
+    color: var(--accent);
+    border-color: rgba(255, 212, 94, 0.4);
+  }
+  .add-section-row button:hover {
+    background: rgba(255, 212, 94, 0.07);
+    border-color: var(--accent);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 4em 1em;
+    opacity: 0.5;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .empty-state .big {
+    font-size: 36px;
+    opacity: 0.4;
+    margin-bottom: 0.4em;
+  }
+</style>
+</head>
+<body>
+
+<header class="app-bar">
+  <h1>Text Board Editor</h1>
+  <span class="file-name" id="file-name">파일 미지정</span>
+  <span class="save-status" id="save-status"></span>
+  <button id="open-btn">파일 열기</button>
+  <button id="new-btn">새로 만들기</button>
+  <button id="export-md-btn" class="primary" disabled>data.md 내보내기</button>
+</header>
+
+<main>
+  <div class="help" id="help-box">
+    <b>사용법</b> &nbsp;
+    <code>파일 열기</code> 로 wallpaper 폴더의 <code>data.md</code> 또는 <code>data.json</code> 을 선택하세요.
+    이 페이지에서 편집한 내용은 <b>자동 저장</b>(500ms) 되고, wallpaper 는 1.5초 안에 반영합니다.
+    아카이브(visible 토글) 같은 추가 정보가 필요하면 <code>data.json</code> 으로 저장하고
+    WE 의 <b>데이터 파일</b> 속성에 그 경로를 지정하세요.
+  </div>
+
+  <section id="meta-panel" class="panel" style="display: none;">
+    <div class="panel-label">상단 헤더</div>
+    <input type="text" id="header-title-input" placeholder="MY BOARD (비우면 숨김)" />
+  </section>
+
+  <section id="rotating-panel" class="panel" style="display: none;">
+    <div class="panel-label">하단 순환 문구 (한 줄에 하나)</div>
+    <textarea id="rotating-input" placeholder="감정이 아니라 원칙으로 판단한다.&#10;잃지 않는 것이 첫 번째 원칙이다."></textarea>
+  </section>
+
+  <section id="sections-panel" style="display: none;">
+    <div class="sections-header">
+      <h2>섹션</h2>
+    </div>
+    <div id="sections-list"></div>
+    <div class="add-section-row">
+      <button id="add-section-btn">+ 섹션 추가</button>
+    </div>
+  </section>
+
+  <div id="empty-state" class="empty-state">
+    <div class="big">📝</div>
+    파일을 열거나 새로 만들어 편집을 시작하세요.
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- state -----------------------------------------------------------
+
+  const state = {
+    fileHandle: null,
+    fileName: null,
+    fileFormat: "json", // "json" | "md" — what to save back as
+    data: {
+      header: "",
+      sections: [],
+      rotating: [],
+    },
+    dirty: false,
+  };
+
+  const els = {
+    fileName: document.getElementById("file-name"),
+    saveStatus: document.getElementById("save-status"),
+    openBtn: document.getElementById("open-btn"),
+    newBtn: document.getElementById("new-btn"),
+    exportMdBtn: document.getElementById("export-md-btn"),
+    metaPanel: document.getElementById("meta-panel"),
+    rotatingPanel: document.getElementById("rotating-panel"),
+    sectionsPanel: document.getElementById("sections-panel"),
+    emptyState: document.getElementById("empty-state"),
+    headerInput: document.getElementById("header-title-input"),
+    rotatingInput: document.getElementById("rotating-input"),
+    sectionsList: document.getElementById("sections-list"),
+    addSectionBtn: document.getElementById("add-section-btn"),
+  };
+
+  // ---- id generation ---------------------------------------------------
+
+  function genId() {
+    return "n:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+  function ensureSectionIds(sections) {
+    const seen = new Set();
+    sections.forEach((sec, i) => {
+      if (sec.visible === undefined) sec.visible = true;
+      if (sec.id) { seen.add(sec.id); return; }
+      let id = sec.title ? `t:${sec.title}` : `i:${i}`;
+      let n = 1;
+      while (seen.has(id)) {
+        id = sec.title ? `t:${sec.title}#${n}` : `i:${i}#${n}`;
+        n++;
+      }
+      sec.id = id;
+      seen.add(id);
+    });
+  }
+
+  // ---- parsers (mirrors wallpaper) -------------------------------------
+
+  function parseMarkdown(text) {
+    const out = { header: "", sections: [], rotating: [] };
+    let current = null;
+    let headerSet = false;
+    const ensure = () => {
+      if (!current) {
+        current = { title: "", blocks: [], visible: true };
+        out.sections.push(current);
+      }
+      return current;
+    };
+    for (const raw of String(text || "").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || /^-{3,}$/.test(line)) continue;
+      if (line.startsWith("##")) {
+        current = { title: line.replace(/^#+\s*/, ""), blocks: [], visible: true };
+        out.sections.push(current);
+      } else if (line.startsWith("#")) {
+        const title = line.replace(/^#+\s*/, "");
+        if (!headerSet) { out.header = title; headerSet = true; }
+        else { current = { title, blocks: [], visible: true }; out.sections.push(current); }
+      } else if (line.startsWith(">")) {
+        out.rotating.push(line.replace(/^>+\s*/, ""));
+      } else if (/^[-*•]\s+/.test(line)) {
+        ensure().blocks.push({ type: "bullet", text: line.replace(/^[-*•]\s+/, "") });
+      } else {
+        ensure().blocks.push({ type: "text", text: line });
+      }
+    }
+    return out;
+  }
+
+  function parseJson(text) {
+    let data;
+    try { data = JSON.parse(text); } catch { return null; }
+    const out = { header: "", sections: [], rotating: [] };
+    out.header = String(data.header || data.title || "").trim();
+    if (Array.isArray(data.sections)) {
+      out.sections = data.sections.map((s) => ({
+        id: s && s.id ? String(s.id) : undefined,
+        title: String((s && s.title) || "").trim(),
+        visible: s && s.visible === false ? false : true,
+        blocks: (Array.isArray(s && s.items) ? s.items : [])
+          .map((t) => ({ type: "bullet", text: String(t) })),
+      }));
+    }
+    const rot = Array.isArray(data.rotating) ? data.rotating
+      : (Array.isArray(data.quotes) ? data.quotes : []);
+    out.rotating = rot.map((s) => String(s)).filter(Boolean);
+    return out;
+  }
+
+  // ---- serializers -----------------------------------------------------
+
+  function serializeJson(data) {
+    const out = {
+      header: data.header || "",
+      sections: data.sections.map((s) => ({
+        id: s.id,
+        title: s.title,
+        visible: s.visible !== false,
+        items: (s.blocks || [])
+          .filter((b) => b.text && b.text.trim())
+          .map((b) => b.text),
+      })),
+      rotating: data.rotating.filter((r) => r && r.trim()),
+    };
+    return JSON.stringify(out, null, 2);
+  }
+
+  function serializeMarkdown(data) {
+    let md = "";
+    if (data.header) md += `# ${data.header}\n\n`;
+    for (const sec of data.sections) {
+      if (sec.visible === false) continue; // markdown loses archived
+      md += `## ${sec.title || ""}\n`;
+      for (const b of sec.blocks || []) {
+        if (!b.text || !b.text.trim()) continue;
+        md += (b.type === "bullet" ? "- " : "") + b.text + "\n";
+      }
+      md += "\n";
+    }
+    for (const r of data.rotating) {
+      if (!r || !r.trim()) continue;
+      md += `> ${r}\n`;
+    }
+    return md;
+  }
+
+  // ---- file IO --------------------------------------------------------
+
+  async function openFile() {
+    if (!window.showOpenFilePicker) {
+      alert("이 브라우저는 File System Access API 를 지원하지 않습니다. Chrome 또는 Edge 를 사용하세요.");
+      return;
+    }
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [{
+          description: "Text board data",
+          accept: { "text/markdown": [".md"], "application/json": [".json"] },
+        }],
+        multiple: false,
+      });
+      const file = await handle.getFile();
+      const text = await file.text();
+      const name = handle.name;
+      const isJson = /\.json$/i.test(name);
+      const parsed = isJson ? parseJson(text) : parseMarkdown(text);
+      if (!parsed) {
+        showStatus("파싱 실패", "err");
+        return;
+      }
+      ensureSectionIds(parsed.sections);
+      state.fileHandle = handle;
+      state.fileName = name;
+      state.fileFormat = isJson ? "json" : "md";
+      state.data = parsed;
+      els.fileName.textContent = name;
+      els.exportMdBtn.disabled = isJson ? false : true; // already md, no export needed
+      renderAll();
+      showStatus("열림", "ok");
+    } catch (e) {
+      if (e && e.name !== "AbortError") {
+        showStatus("열기 실패", "err");
+        console.error(e);
+      }
+    }
+  }
+
+  async function newFile() {
+    if (!window.showSaveFilePicker) {
+      alert("이 브라우저는 File System Access API 를 지원하지 않습니다.");
+      return;
+    }
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: "data.json",
+        types: [{
+          description: "Text board data",
+          accept: { "application/json": [".json"], "text/markdown": [".md"] },
+        }],
+      });
+      state.fileHandle = handle;
+      state.fileName = handle.name;
+      state.fileFormat = /\.json$/i.test(handle.name) ? "json" : "md";
+      state.data = {
+        header: "MY BOARD",
+        sections: [],
+        rotating: [],
+      };
+      els.fileName.textContent = handle.name;
+      els.exportMdBtn.disabled = state.fileFormat === "md";
+      renderAll();
+      await actuallySave();
+      showStatus("새 파일", "ok");
+    } catch (e) {
+      if (e && e.name !== "AbortError") {
+        console.error(e);
+      }
+    }
+  }
+
+  async function actuallySave() {
+    if (!state.fileHandle) return;
+    const content = state.fileFormat === "json"
+      ? serializeJson(state.data)
+      : serializeMarkdown(state.data);
+    try {
+      const writable = await state.fileHandle.createWritable();
+      await writable.write(content);
+      await writable.close();
+      state.dirty = false;
+      showStatus("저장됨", "ok");
+    } catch (e) {
+      showStatus("저장 실패", "err");
+      console.error(e);
+    }
+  }
+
+  let saveTimer = null;
+  function scheduleSave() {
+    state.dirty = true;
+    showStatus("입력중…");
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(actuallySave, 500);
+  }
+
+  async function exportAsMarkdown() {
+    if (!window.showSaveFilePicker) return;
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: "data.md",
+        types: [{
+          description: "Markdown",
+          accept: { "text/markdown": [".md"] },
+        }],
+      });
+      const content = serializeMarkdown(state.data);
+      const writable = await handle.createWritable();
+      await writable.write(content);
+      await writable.close();
+      showStatus("md 내보내기 완료", "ok");
+    } catch (e) {
+      if (e && e.name !== "AbortError") console.error(e);
+    }
+  }
+
+  function showStatus(msg, kind) {
+    els.saveStatus.textContent = msg;
+    els.saveStatus.className = "save-status" + (kind ? " " + kind : "");
+  }
+
+  // ---- rendering ------------------------------------------------------
+
+  function renderAll() {
+    if (!state.fileHandle) {
+      els.emptyState.style.display = "";
+      els.metaPanel.style.display = "none";
+      els.rotatingPanel.style.display = "none";
+      els.sectionsPanel.style.display = "none";
+      return;
+    }
+    els.emptyState.style.display = "none";
+    els.metaPanel.style.display = "";
+    els.rotatingPanel.style.display = "";
+    els.sectionsPanel.style.display = "";
+
+    els.headerInput.value = state.data.header || "";
+    els.rotatingInput.value = (state.data.rotating || []).join("\n");
+    renderSections();
+  }
+
+  function renderSections() {
+    els.sectionsList.innerHTML = "";
+    if (!state.data.sections.length) {
+      const hint = document.createElement("div");
+      hint.className = "empty-state";
+      hint.style.padding = "2em 1em";
+      hint.textContent = "아직 섹션이 없습니다. 아래 + 섹션 추가 버튼을 누르세요.";
+      els.sectionsList.appendChild(hint);
+      return;
+    }
+    state.data.sections.forEach((sec, idx) => {
+      els.sectionsList.appendChild(renderSectionCard(sec, idx));
+    });
+  }
+
+  function renderSectionCard(sec, idx) {
+    const card = document.createElement("div");
+    card.className = "section-card" + (sec.visible === false ? " archived" : "");
+
+    const header = document.createElement("div");
+    header.className = "card-header";
+
+    const num = document.createElement("span");
+    num.className = "card-num";
+    num.textContent = String(idx + 1).padStart(2, "0");
+    header.appendChild(num);
+
+    const titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.className = "sec-title";
+    titleInput.value = sec.title || "";
+    titleInput.placeholder = "섹션 제목";
+    titleInput.addEventListener("input", () => {
+      sec.title = titleInput.value;
+      scheduleSave();
+    });
+    header.appendChild(titleInput);
+
+    const visLabel = document.createElement("label");
+    visLabel.className = "visible-toggle";
+    const visInput = document.createElement("input");
+    visInput.type = "checkbox";
+    visInput.checked = sec.visible !== false;
+    visInput.addEventListener("change", () => {
+      sec.visible = visInput.checked;
+      card.classList.toggle("archived", !visInput.checked);
+      scheduleSave();
+    });
+    visLabel.appendChild(visInput);
+    visLabel.appendChild(document.createTextNode("표시"));
+    header.appendChild(visLabel);
+
+    card.appendChild(header);
+
+    const ul = document.createElement("ul");
+    ul.className = "items";
+    (sec.blocks || []).forEach((b, bIdx) => {
+      ul.appendChild(renderItem(sec, b, bIdx));
+    });
+    card.appendChild(ul);
+
+    const footer = document.createElement("div");
+    footer.className = "card-footer";
+
+    const addItemBtn = document.createElement("button");
+    addItemBtn.type = "button";
+    addItemBtn.className = "add-item";
+    addItemBtn.textContent = "+ 항목";
+    addItemBtn.addEventListener("click", () => {
+      sec.blocks = sec.blocks || [];
+      sec.blocks.push({ type: "bullet", text: "" });
+      scheduleSave();
+      renderSections();
+      // focus the new item
+      const newInputs = els.sectionsList.querySelectorAll(`.section-card:nth-child(${idx + 1}) .item-text`);
+      const last = newInputs[newInputs.length - 1];
+      if (last) last.focus();
+    });
+    footer.appendChild(addItemBtn);
+
+    const delSecBtn = document.createElement("button");
+    delSecBtn.type = "button";
+    delSecBtn.className = "sec-delete";
+    delSecBtn.textContent = "섹션 삭제";
+    let pending = false;
+    let pendingTimer = null;
+    delSecBtn.addEventListener("click", () => {
+      if (!pending) {
+        pending = true;
+        delSecBtn.textContent = "확실? 다시 클릭";
+        delSecBtn.classList.add("danger");
+        pendingTimer = setTimeout(() => {
+          pending = false;
+          delSecBtn.textContent = "섹션 삭제";
+          delSecBtn.classList.remove("danger");
+        }, 3000);
+        return;
+      }
+      clearTimeout(pendingTimer);
+      state.data.sections.splice(idx, 1);
+      scheduleSave();
+      renderSections();
+    });
+    footer.appendChild(delSecBtn);
+
+    card.appendChild(footer);
+
+    return card;
+  }
+
+  function renderItem(sec, block, bIdx) {
+    const li = document.createElement("li");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "item-text";
+    input.value = block.text || "";
+    input.placeholder = "내용";
+    input.addEventListener("input", () => {
+      block.text = input.value;
+      scheduleSave();
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        // add new item below
+        sec.blocks.splice(bIdx + 1, 0, { type: "bullet", text: "" });
+        scheduleSave();
+        renderSections();
+        // focus the newly added item
+        const allInputs = els.sectionsList.querySelectorAll(".item-text");
+        const target = Array.from(allInputs).find((el, i) => {
+          // brittle but workable: pick the next text input after this position
+          return false;
+        });
+        // simpler: focus by approximate position
+        setTimeout(() => {
+          const cardIdx = state.data.sections.indexOf(sec);
+          const cardEl = els.sectionsList.children[cardIdx];
+          if (cardEl) {
+            const inputs = cardEl.querySelectorAll(".item-text");
+            const newOne = inputs[bIdx + 1];
+            if (newOne) newOne.focus();
+          }
+        }, 0);
+      } else if (e.key === "Backspace" && input.value === "" && (sec.blocks || []).length > 1) {
+        e.preventDefault();
+        sec.blocks.splice(bIdx, 1);
+        scheduleSave();
+        renderSections();
+        // focus previous item
+        setTimeout(() => {
+          const cardIdx = state.data.sections.indexOf(sec);
+          const cardEl = els.sectionsList.children[cardIdx];
+          if (cardEl) {
+            const inputs = cardEl.querySelectorAll(".item-text");
+            const prev = inputs[Math.max(0, bIdx - 1)];
+            if (prev) { prev.focus(); prev.setSelectionRange(prev.value.length, prev.value.length); }
+          }
+        }, 0);
+      }
+    });
+    li.appendChild(input);
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "item-delete";
+    del.textContent = "×";
+    del.title = "항목 삭제";
+    del.addEventListener("click", () => {
+      sec.blocks.splice(bIdx, 1);
+      scheduleSave();
+      renderSections();
+    });
+    li.appendChild(del);
+    return li;
+  }
+
+  // ---- top-level field handlers ---------------------------------------
+
+  els.headerInput.addEventListener("input", () => {
+    state.data.header = els.headerInput.value;
+    scheduleSave();
+  });
+  els.rotatingInput.addEventListener("input", () => {
+    state.data.rotating = els.rotatingInput.value
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    scheduleSave();
+  });
+
+  els.addSectionBtn.addEventListener("click", () => {
+    state.data.sections.push({
+      id: genId(),
+      title: "새 섹션",
+      visible: true,
+      blocks: [{ type: "bullet", text: "" }],
+    });
+    scheduleSave();
+    renderSections();
+    // focus the new section's title
+    setTimeout(() => {
+      const cards = els.sectionsList.querySelectorAll(".section-card .sec-title");
+      const last = cards[cards.length - 1];
+      if (last) { last.focus(); last.select(); }
+    }, 0);
+  });
+
+  els.openBtn.addEventListener("click", openFile);
+  els.newBtn.addEventListener("click", newFile);
+  els.exportMdBtn.addEventListener("click", exportAsMarkdown);
+
+  // Warn if user tries to close with unsaved
+  window.addEventListener("beforeunload", (e) => {
+    if (state.dirty) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
