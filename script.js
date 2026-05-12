@@ -406,36 +406,20 @@
   }
 
   function openEditor() {
-    const url = "editor.html";
+    // WE/CEF can't launch external browsers from a wallpaper, so we don't
+    // pretend to. We just put the path on the clipboard and tell the user
+    // to paste it into their browser.
     const fullUrl = location.href.replace(/[^/]+$/, "") + "editor.html";
-
-    // 1) Try anchor click (most reliable in user-gesture context).
-    try {
-      const a = document.createElement("a");
-      a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.style.display = "none";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch {}
-
-    // 2) Also try window.open (different CEF builds favor different paths).
-    try { window.open(url, "_blank"); } catch {}
-
-    // 3) Copy absolute path to clipboard as a guaranteed fallback.
     copyToClipboard(fullUrl).then((ok) => {
       if (ok) {
         showToast(
-          "에디터 호출 시도 — 안 뜨면 Chrome/Edge 주소창에 Ctrl+V 후 Enter\n" +
-          fullUrl,
+          "📋 에디터 경로가 클립보드에 복사됨\n\n" +
+          "Chrome 또는 Edge 주소창에서 Ctrl + V 후 Enter",
           5000
         );
       } else {
         showToast(
-          "wallpaper 폴더의 editor.html 을 Chrome/Edge 로 직접 여세요\n" +
-          fullUrl,
+          "Chrome 또는 Edge 에서 직접 열기:\n" + fullUrl,
           6000
         );
       }
