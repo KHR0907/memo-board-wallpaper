@@ -1,0 +1,121 @@
+{
+  "title": "Text Board Wallpaper",
+  "description": "외부 파일(data.md / data.json)을 직접 편집하면 자동 반영되는 자율 보드 배경화면. 섹션은 헤더를 잡고 드래그해 자유 배치, 더블클릭으로 인라인 편집.",
+  "file": "index.html",
+  "type": "web",
+  "contentrating": "Everyone",
+  "tags": ["text", "minimal", "productivity", "board", "markdown"],
+  "general": {
+    "properties": {
+      "content_file": {
+        "order": 0,
+        "text": "데이터 파일 (.md / .json)",
+        "type": "file",
+        "value": ""
+      },
+      "footer_label": {
+        "order": 1,
+        "text": "하단 라벨",
+        "type": "textinput",
+        "value": "TODAY"
+      },
+      "rotate_interval": {
+        "order": 2,
+        "text": "문구 변경 주기 (분)",
+        "type": "slider",
+        "value": 10,
+        "min": 1,
+        "max": 240,
+        "integer": true
+      },
+      "section_width": {
+        "order": 3,
+        "text": "섹션 폭 (px)",
+        "type": "slider",
+        "value": 320,
+        "min": 180,
+        "max": 600,
+        "integer": true
+      },
+      "text_size": {
+        "order": 4,
+        "text": "본문 크기 (px)",
+        "type": "slider",
+        "value": 16,
+        "min": 10,
+        "max": 32,
+        "integer": true
+      },
+      "footer_size": {
+        "order": 5,
+        "text": "하단 크기 (px)",
+        "type": "slider",
+        "value": 18,
+        "min": 12,
+        "max": 48,
+        "integer": true
+      },
+      "line_height": {
+        "order": 6,
+        "text": "줄 간격",
+        "type": "slider",
+        "value": 1.55,
+        "min": 1.0,
+        "max": 2.2,
+        "integer": false
+      },
+      "show_date": {
+        "order": 7,
+        "text": "날짜 표시",
+        "type": "bool",
+        "value": true
+      },
+      "show_footer": {
+        "order": 8,
+        "text": "하단 표시",
+        "type": "bool",
+        "value": true
+      },
+      "text_color": {
+        "order": 9,
+        "text": "본문 색",
+        "type": "color",
+        "value": "0.92 0.92 0.92"
+      },
+      "accent_color": {
+        "order": 10,
+        "text": "강조 색",
+        "type": "color",
+        "value": "1.0 0.83 0.37"
+      },
+      "bg_image": {
+        "order": 11,
+        "text": "배경 이미지",
+        "type": "file",
+        "value": "",
+        "fileType": "image"
+      },
+      "bg_dim": {
+        "order": 12,
+        "text": "배경 어둡기",
+        "type": "slider",
+        "value": 0.55,
+        "min": 0,
+        "max": 1,
+        "integer": false
+      },
+      "reset_layout": {
+        "order": 50,
+        "text": "레이아웃 초기화",
+        "type": "bool",
+        "value": false
+      },
+      "revert_content": {
+        "order": 51,
+        "text": "내용 초기화 (data.md 로 복원)",
+        "type": "bool",
+        "value": false
+      }
+    }
+  }
+}

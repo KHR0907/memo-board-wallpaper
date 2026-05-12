@@ -1,0 +1,477 @@
+:root {
+  --text-color: #ececec;
+  --accent-color: #ffd45e;
+  --text-size: 16px;
+  --title-size: 19px;
+  --header-size: 26px;
+  --footer-size: 18px;
+  --date-size: 16px;
+  --bg-dim: 0.55;
+  --section-width: 320px;
+  --line-height: 1.55;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo",
+    "Inter", "Segoe UI", system-ui, sans-serif;
+  background: #0d0d0f;
+  color: var(--text-color);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body.is-dragging { cursor: grabbing !important; user-select: none; }
+
+#bg-image {
+  position: fixed; inset: 0;
+  background-size: cover;
+  background-position: center;
+  z-index: 0;
+}
+#bg-dim {
+  position: fixed; inset: 0;
+  background: #000;
+  opacity: var(--bg-dim);
+  z-index: 1;
+  pointer-events: none;
+}
+
+#root {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- top bar ---------- */
+#top-bar {
+  position: absolute;
+  top: 3vh; left: 4vw; right: 4vw;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 1.2vh;
+  pointer-events: none;
+}
+#header-title {
+  font-size: var(--header-size);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.95;
+}
+#header-title:empty { display: none; }
+
+#date-box {
+  font-size: var(--date-size);
+  letter-spacing: 0.05em;
+  opacity: 0.75;
+  display: flex;
+  gap: 0.8em;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+#date-box.hidden { visibility: hidden; }
+#day-line { font-weight: 600; }
+
+/* ---------- sections (free placement) ---------- */
+#sections-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.section {
+  position: absolute;
+  width: var(--section-width);
+  pointer-events: auto;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+  border-radius: 6px;
+  padding: 0.4em 0.6em 0.6em;
+}
+.section.dragging {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  background: rgba(255, 255, 255, 0.04);
+  transform: scale(1.01);
+  z-index: 999;
+}
+
+/* ---------- section header ---------- */
+.section h2 {
+  font-size: var(--title-size);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.55em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--accent-color);
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.section h2:active { cursor: grabbing; }
+
+.section h2 .num {
+  font-size: 0.78em;
+  opacity: 0.55;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.section h2 .title-text {
+  flex: 1;
+  cursor: text;
+}
+
+/* ---------- inline edit ---------- */
+.editing {
+  outline: 1px solid var(--accent-color);
+  outline-offset: 2px;
+  background: rgba(255, 212, 94, 0.08);
+  border-radius: 2px;
+  cursor: text !important;
+  caret-color: var(--accent-color);
+  /* override h2's user-select:none so contentEditable works */
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+
+/* ---------- list ---------- */
+.section ul {
+  list-style: none;
+  font-size: var(--text-size);
+  line-height: var(--line-height);
+}
+.section li {
+  display: flex;
+  gap: 0.55em;
+  padding: 0.1em 0;
+  opacity: 0.92;
+}
+.section li::before {
+  content: "›";
+  color: var(--accent-color);
+  opacity: 0.55;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+.section li .txt {
+  flex: 1;
+  cursor: text;
+}
+
+.section p {
+  font-size: var(--text-size);
+  line-height: var(--line-height);
+  padding: 0.1em 0;
+  opacity: 0.92;
+  cursor: text;
+}
+
+/* ---------- buttons in header ---------- */
+.section-add-near {
+  background: transparent;
+  border: 1px solid rgba(255, 212, 94, 0.4);
+  color: var(--accent-color);
+  font-family: inherit;
+  font-size: 0.7em;
+  font-weight: 700;
+  width: 1.4em;
+  height: 1.4em;
+  line-height: 1;
+  border-radius: 3px;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+  flex-shrink: 0;
+}
+.section:hover .section-add-near { opacity: 0.5; }
+.section-add-near:hover {
+  opacity: 1;
+  background: rgba(255, 212, 94, 0.15);
+}
+
+.section-delete,
+.item-delete {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 1.1em;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0 0.4em;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+.section:hover .section-delete,
+.section li:hover .item-delete { opacity: 0.55; }
+.section-delete:hover,
+.item-delete:hover { color: #ff6b6b; opacity: 1; }
+.item-delete { font-size: 0.9em; align-self: center; }
+
+/* ---------- add-item button ---------- */
+.add-item {
+  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  color: var(--accent-color);
+  font-family: inherit;
+  font-size: 0.85em;
+  padding: 0.3em 0.7em;
+  margin-top: 0.5em;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+  border-radius: 3px;
+  letter-spacing: 0.05em;
+}
+.section:hover .add-item { opacity: 0.5; }
+.add-item:hover {
+  opacity: 1;
+  background: rgba(255, 212, 94, 0.08);
+}
+
+/* ---------- footer ---------- */
+#footer-box {
+  position: absolute;
+  left: 4vw; right: 4vw;
+  bottom: 70px; /* clear Windows taskbar (default ~48px) with margin */
+  text-align: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 1.2vh;
+  font-size: var(--footer-size);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1em;
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+#footer-box:active { cursor: grabbing; }
+#footer-box.dragging { cursor: grabbing; }
+
+/* Once dragged, become a free-floating pill instead of a stretched bar. */
+#footer-box.positioned {
+  left: auto;
+  right: auto;
+  bottom: auto;
+  border-top: none;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  padding: 0.55em 1em;
+  width: auto;
+  max-width: 80vw;
+}
+#footer-box.hidden,
+#footer-box.user-hidden { display: none; }
+
+/* × hide button inside footer */
+.footer-hide {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 1em;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0 0.3em;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+  align-self: center;
+}
+#footer-box:hover .footer-hide { opacity: 0.55; }
+.footer-hide:hover { color: #ff6b6b; opacity: 1; }
+
+/* ··· restore button (appears in bottom-right when user hid the footer) */
+#footer-restore {
+  position: fixed;
+  bottom: 60px; /* above taskbar */
+  right: 1vw;
+  z-index: 100;
+  background: transparent;
+  border: none;
+  color: var(--accent-color);
+  font-size: 20px;
+  font-family: inherit;
+  letter-spacing: 0.25em;
+  padding: 0.3em 0.6em;
+  cursor: pointer;
+  opacity: 0.3;
+  transition: opacity 0.15s ease;
+}
+#footer-restore:hover { opacity: 1; }
+
+#footer-label {
+  font-size: calc(var(--footer-size) * 0.75);
+  letter-spacing: 0.4em;
+  opacity: 0.55;
+  text-transform: uppercase;
+  color: var(--accent-color);
+}
+#footer-label:empty { display: none; }
+
+#footer-text {
+  font-weight: 500;
+  font-style: italic;
+  opacity: 0.95;
+  transition: opacity 0.5s ease;
+}
+#footer-text.fade { opacity: 0; }
+
+/* ---------- empty state ---------- */
+#empty-hint {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: calc(var(--text-size) * 1.1);
+  opacity: 0.5;
+  line-height: 1.8;
+  padding: 0 10vw;
+}
+#empty-hint code {
+  font-family: "JetBrains Mono", "Consolas", monospace;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+  color: var(--accent-color);
+}
+#root.is-empty #top-bar,
+#root.is-empty #sections-grid,
+#root.is-empty #footer-box { display: none; }
+#root.is-empty #empty-hint { display: flex; }
+
+/* ---------- edit modal (custom prompt replacement) ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.modal.hidden { display: none; }
+
+.modal-content {
+  background: #18181c;
+  border: 1px solid var(--accent-color);
+  border-radius: 6px;
+  padding: 1.4em 1.8em;
+  min-width: 380px;
+  max-width: 90vw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+}
+
+.modal-label {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent-color);
+  opacity: 0.75;
+  font-weight: 600;
+}
+
+.modal-input {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  padding: 0.65em 0.9em;
+  border-radius: 4px;
+  outline: none;
+  width: 100%;
+  caret-color: var(--accent-color);
+}
+.modal-input:focus {
+  border-color: var(--accent-color);
+  background: rgba(255, 212, 94, 0.06);
+}
+
+.modal-hint {
+  font-size: 11px;
+  opacity: 0.45;
+  letter-spacing: 0.02em;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5em;
+  margin-top: 0.2em;
+}
+.modal-actions button {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--text-color);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0.55em 1.2em;
+  border-radius: 3px;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+.modal-actions button:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+.modal-actions .modal-confirm {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #18181c;
+  font-weight: 700;
+}
+.modal-actions .modal-confirm:hover {
+  background: var(--accent-color);
+  filter: brightness(1.12);
+}
+
+/* ---------- toast (revert notice) ---------- */
+.toast {
+  position: fixed;
+  bottom: 13vh;
+  right: 4vw;
+  z-index: 300;
+  background: rgba(0, 0, 0, 0.92);
+  color: var(--accent-color);
+  border: 1px solid var(--accent-color);
+  border-radius: 4px;
+  padding: 0.65em 1em;
+  font-size: 13px;
+  font-family: inherit;
+  pointer-events: none;
+  animation: toast-fade 2.4s ease forwards;
+}
+@keyframes toast-fade {
+  0%   { opacity: 0; transform: translateY(8px); }
+  8%   { opacity: 1; transform: translateY(0); }
+  85%  { opacity: 1; }
+  100% { opacity: 0; }
+}

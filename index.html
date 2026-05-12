@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Text Board Wallpaper</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="bg-image"></div>
+  <div id="bg-dim"></div>
+
+  <main id="root">
+    <header id="top-bar">
+      <h1 id="header-title"></h1>
+      <div id="date-box">
+        <span id="date-line"></span>
+        <span id="day-line"></span>
+      </div>
+    </header>
+
+    <section id="sections-grid"></section>
+
+    <footer id="footer-box">
+      <span id="footer-label"></span>
+      <span id="footer-text"></span>
+    </footer>
+
+    <section id="empty-hint">
+      편집 가능한 텍스트 보드입니다.<br />
+      wallpaper 폴더의 <code>data.md</code> 파일을 원하는 에디터로 열어 편집하세요.<br />
+      저장하면 1.5초 안에 자동으로 반영됩니다.<br />
+      각 섹션 제목줄을 잡고 드래그하면 위치가 저장됩니다.
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
