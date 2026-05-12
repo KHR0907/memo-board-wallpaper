@@ -373,7 +373,12 @@
   // event, but `click` works (× and + buttons prove this). So we count.
   const DBLCLICK_WINDOW_MS = 400;
 
-  function attachEdit(el, onCommit) {
+  // Wallpaper Engine doesn't reliably forward keyboard input to wallpapers,
+  // so an inline modal couldn't actually accept typing. Every double-click
+  // now launches the sibling editor.html (in the user's default browser),
+  // where typing works normally. The wallpaper polls data.md/.json so any
+  // edits flow back automatically.
+  function attachEdit(el, _onCommit) {
     let clickCount = 0;
     let resetTimer = null;
 
@@ -385,7 +390,7 @@
         e.stopPropagation();
         if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
         clickCount = 0;
-        showEditModal(el.textContent, onCommit);
+        openEditor();
         return;
       }
       if (resetTimer) clearTimeout(resetTimer);
@@ -396,89 +401,29 @@
     el.addEventListener("dblclick", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      showEditModal(el.textContent, onCommit);
+      openEditor();
     });
   }
 
-  let editModalEl = null;
-  function ensureEditModal() {
-    if (editModalEl) return editModalEl;
-    const modal = document.createElement("div");
-    modal.id = "edit-modal";
-    modal.className = "modal hidden";
-    modal.innerHTML =
-      '<div class="modal-content">' +
-        '<div class="modal-label">편집</div>' +
-        '<input type="text" class="modal-input" autocomplete="off" spellcheck="false" />' +
-        '<div class="modal-hint">Enter 확정 · Esc 취소 · 빈 칸으로 확정하면 삭제</div>' +
-        '<div class="modal-actions">' +
-          '<button type="button" class="modal-cancel">취소</button>' +
-          '<button type="button" class="modal-confirm">확인</button>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(modal);
-    editModalEl = modal;
-    return modal;
-  }
-
-  let modalOpen = false;
-  function showEditModal(currentText, onCommit) {
-    if (modalOpen) return; // ignore duplicate triggers
-    modalOpen = true;
-    const modal = ensureEditModal();
-    const input = modal.querySelector(".modal-input");
-    const confirmBtn = modal.querySelector(".modal-confirm");
-    const cancelBtn = modal.querySelector(".modal-cancel");
-
-    input.value = currentText;
-    modal.classList.remove("hidden");
-
-    // Aggressive focus — give CEF time to make the input focus-able.
-    const tryFocus = (attempt = 0) => {
-      input.focus();
-      try { input.select(); } catch {}
-      if (document.activeElement !== input && attempt < 8) {
-        setTimeout(() => tryFocus(attempt + 1), 30);
-      }
-    };
-    requestAnimationFrame(() => tryFocus(0));
-
-    let settled = false;
-    const commit = () => {
-      if (settled) return;
-      settled = true;
-      const value = input.value.replace(/\s+/g, " ").trim();
-      cleanup();
-      onCommit(value);
-    };
-    const cancel = () => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-    };
-    const onKey = (e) => {
-      // stopPropagation so this never bubbles to global handlers
-      e.stopPropagation();
-      if (e.key === "Enter") { e.preventDefault(); commit(); }
-      else if (e.key === "Escape") { e.preventDefault(); cancel(); }
-    };
-    const onBackdrop = (e) => {
-      if (e.target === modal) cancel();
-    };
-    function cleanup() {
-      modal.classList.add("hidden");
-      confirmBtn.removeEventListener("click", commit);
-      cancelBtn.removeEventListener("click", cancel);
-      input.removeEventListener("keydown", onKey);
-      modal.removeEventListener("mousedown", onBackdrop);
-      input.value = "";
-      modalOpen = false;
+  function openEditor() {
+    const url = "editor.html";
+    let tried = false;
+    try { window.open(url, "_blank"); tried = true; } catch {}
+    if (!tried) {
+      try {
+        const a = document.createElement("a");
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        tried = true;
+      } catch {}
     }
-
-    confirmBtn.addEventListener("click", commit);
-    cancelBtn.addEventListener("click", cancel);
-    input.addEventListener("keydown", onKey);
-    modal.addEventListener("mousedown", onBackdrop);
+    showToast(tried
+      ? "에디터 호출 — 안 뜨면 폴더의 editor.html 을 Chrome/Edge 로 직접 여세요"
+      : "자동 실행 실패 — wallpaper 폴더의 editor.html 을 Chrome/Edge 로 여세요");
   }
 
   // ---- archive (soft-delete) ------------------------------------------
