@@ -33,6 +33,7 @@
     currentRotateIdx: -1,
     contentFile: DEFAULT_FILE,
     lastContentText: null,
+    lastOverlayRaw: null,
     everLoaded: false,
     lastResetFlag: null,
     lastRevertFlag: null,
@@ -81,15 +82,18 @@
   }
   function saveOverlay() {
     try {
-      localStorage.setItem(OVERLAY_KEY, JSON.stringify({
+      const raw = JSON.stringify({
         header: state.headerTitle,
         sections: state.sections,
         rotating: state.rotating,
-      }));
+      });
+      localStorage.setItem(OVERLAY_KEY, raw);
+      state.lastOverlayRaw = raw;
     } catch {}
   }
   function clearOverlay() {
     try { localStorage.removeItem(OVERLAY_KEY); } catch {}
+    state.lastOverlayRaw = null;
   }
 
   // Footer state: { lr, tr, hidden } — position ratio + user-hide flag
@@ -166,8 +170,15 @@
   }
 
   async function loadContent() {
-    const overlay = loadOverlay();
-    if (overlay) {
+    if (document.body.classList.contains("is-dragging")) return;
+    const overlayRaw = (() => {
+      try { return localStorage.getItem(OVERLAY_KEY); } catch { return null; }
+    })();
+    if (overlayRaw) {
+      if (overlayRaw === state.lastOverlayRaw) return;
+      let overlay;
+      try { overlay = JSON.parse(overlayRaw); } catch { return; }
+      state.lastOverlayRaw = overlayRaw;
       applyParsed(overlay);
       state.everLoaded = true;
       return;
