@@ -1,5 +1,5 @@
 {
-  "title": "Text Board Wallpaper",
+  "title": "Memo Board Wallpaper",
   "description": "외부 파일(data.md / data.json)을 직접 편집하면 자동 반영되는 자율 보드 배경화면. 섹션은 헤더를 잡고 드래그해 자유 배치, 더블클릭으로 인라인 편집.",
   "file": "index.html",
   "type": "web",

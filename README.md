@@ -1,6 +1,6 @@
-# Text Board Wallpaper
+# Memo Board Wallpaper
 
-A minimal, editable text-board wallpaper for [Wallpaper Engine](https://www.wallpaperengine.io/).
+A minimal, editable memo-board wallpaper for [Wallpaper Engine](https://www.wallpaperengine.io/).
 Edit a plain `data.md` (or `data.json`) and the board updates automatically. Sections are free-positioned by drag, and edits round-trip through a sibling browser-based editor.
 
 ## Features

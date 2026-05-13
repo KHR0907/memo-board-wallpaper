@@ -1,5 +1,5 @@
 {
-  "name": "text-wallpaper",
+  "name": "memo-board-wallpaper",
   "version": "1.0.0",
   "description": "Editable text board wallpaper for Wallpaper Engine. Edit data.md / data.json directly and changes reflect automatically. Sections are free-positioned by dragging.",
   "main": "index.html",
@@ -8,7 +8,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/KHR0907/text-wallpaper.git"
+    "url": "https://github.com/KHR0907/memo-board-wallpaper.git"
   },
   "keywords": [
     "wallpaper-engine",
